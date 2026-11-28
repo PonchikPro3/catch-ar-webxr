@@ -20,7 +20,7 @@ namespace CatchAR
         {
             VisibleCount = 0;
             if (markers == null) return;
-            if (game != null && game.SimulationActive && bounds != null)
+            if (game != null && !game.IsSurfaceMode && game.SimulationActive && bounds != null)
             {
                 if (positions == null || positions.Length != markers.Length) positions = new Vector2[markers.Length];
                 Camera camera = game.ViewCamera;

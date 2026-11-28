@@ -6,19 +6,19 @@ namespace CatchAR
 {
     public sealed class CatchHud : MonoBehaviour
     {
-        public GameObject menu, playHud, result, placement, countdown;
+        public GameObject playHud, result, placement, countdown;
         public TMP_Text score, countdownText, resultScore, placementText, menuNotice;
         public TMP_Text elapsedText, resultHeading;
         public UnityEngine.UI.Slider timeSlider;
         public Graphic timerFill;
-        public RectTransform timerRow, clockIcon, scoreRect, safeArea, menuStack, resultStack, placementStack, effects;
-        public UnityEngine.UI.Button playButton, exitButton, replayButton, menuButton, placeButton;
+        public RectTransform timerRow, clockIcon, scoreRect, safeArea, resultStack, placementStack, effects;
+        public UnityEngine.UI.Button replayButton, menuButton, placeButton;
         public Sprite touchBurst;
         public GameObject modes, scanHud;
         public RectTransform modeStack, scanControls, scanInfo;
         public TMP_Text scanStatus, scanCounts, scanSource, scanPauseCaption;
         public UnityEngine.UI.Slider scanProgress;
-        public UnityEngine.UI.Button fallingModeButton, scanModeButton, modeBackButton, scanPauseButton, scanResetButton, scanBackButton;
+        public UnityEngine.UI.Button fallingModeButton, scanModeButton, scanPauseButton, scanResetButton, scanBackButton;
         CatchGame game;
         int previousScore = -1, lastSecond = -1;
         float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil;
@@ -26,14 +26,11 @@ namespace CatchAR
         public void Bind(CatchGame owner)
         {
             game = owner;
-            playButton.onClick.AddListener(game.ShowModes);
             fallingModeButton.onClick.AddListener(game.SelectFallingMode);
             scanModeButton.onClick.AddListener(game.SelectRoomScanMode);
-            modeBackButton.onClick.AddListener(game.ReturnToMenu);
             scanPauseButton.onClick.AddListener(game.scanner.TogglePause);
             scanResetButton.onClick.AddListener(game.scanner.ResetScan);
             scanBackButton.onClick.AddListener(game.ReturnToMenu);
-            exitButton.onClick.AddListener(game.ExitGame);
             replayButton.onClick.AddListener(game.Restart);
             menuButton.onClick.AddListener(game.ReturnToMenu);
             placeButton.onClick.AddListener(game.PlaceArena);
@@ -44,7 +41,6 @@ namespace CatchAR
             if (game == null) return;
             bool playing = game.Phase == GamePhase.Playing;
             bool surface = game.IsSurfaceMode;
-            menu.SetActive(game.Phase == GamePhase.Ready);
             modes.SetActive(game.Phase == GamePhase.ModeSelection);
             scanHud.SetActive(game.Phase == GamePhase.Scanning);
             if (game.Phase == GamePhase.Scanning) RefreshScan();
@@ -99,10 +95,9 @@ namespace CatchAR
             float width = safeArea.rect.width;
             timerRow.sizeDelta = new Vector2(Mathf.Min(840, width - 64), 80);
             float buttonWidth = Mathf.Min(660, width * .82f);
-            menuStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * .82f);
             resultStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * 1.12f);
             placementStack.sizeDelta = new Vector2(Mathf.Min(760, width * .9f), 340);
-            modeStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * 1.16f);
+            modeStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * .82f);
             scanControls.sizeDelta = new Vector2(Mathf.Min(800, width * .92f), 190);
             scanInfo.sizeDelta = new Vector2(Mathf.Min(840, width - 64), 160);
         }
@@ -127,6 +122,12 @@ namespace CatchAR
         {
             menuNotice.text = text;
             noticeUntil = Time.unscaledTime + 7;
+        }
+
+        public void SetModeButtonsEnabled(bool enabled)
+        {
+            fallingModeButton.interactable = enabled;
+            scanModeButton.interactable = enabled;
         }
 
         public void ShowCatchEffect(Vector2 screenPoint)

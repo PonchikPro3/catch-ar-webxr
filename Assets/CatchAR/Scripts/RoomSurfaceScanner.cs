@@ -28,6 +28,7 @@ namespace CatchAR
         public int VerticalCount { get; private set; }
         public bool AtLimit => Count >= MaxSamples;
         public const int RequiredSurfaces = 8;
+        const float AreaPerZone = .5f;
         public int SurfaceCount { get; private set; }
         public bool IsComplete { get; private set; }
         public float Progress => Mathf.Clamp01((float)SurfaceCount / RequiredSurfaces);
@@ -201,7 +202,13 @@ namespace CatchAR
         }
         void RecountSurfaces()
         {
-            if (Backend == "planes") { SurfaceCount = Count; return; }
+            SurfaceCount = 0;
+            if (Backend == "planes")
+            {
+                foreach (var region in regions.Values)
+                    SurfaceCount += ZonesForArea(HorizontalArea(region.points));
+                return;
+            }
             // Hit-test returns cells rather than plane identities. Count connected
             // coplanar patches, keeping different height layers separate.
             var cells = new Dictionary<Vector2Int, List<Region>>();
@@ -210,17 +217,18 @@ namespace CatchAR
                 if (!cells.TryGetValue(r.cell, out var list)) { list = new List<Region>(); cells.Add(r.cell, list); }
                 list.Add(r);
             }
-            SurfaceCount = 0;
             var visited = new HashSet<Region>();
             var queue = new Queue<Region>();
             var offsets = new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
             foreach (var seed in regions.Values)
             {
                 if (!visited.Add(seed)) continue;
-                SurfaceCount++; queue.Enqueue(seed);
+                int cellCount = 0;
+                queue.Enqueue(seed);
                 while (queue.Count > 0)
                 {
                     var r = queue.Dequeue();
+                    cellCount++;
                     foreach (var offset in offsets)
                     {
                         if (!cells.TryGetValue(r.cell + offset, out var neighbours)) continue;
@@ -232,7 +240,28 @@ namespace CatchAR
                         }
                     }
                 }
+                SurfaceCount += ZonesForArea(cellCount * ScanMeshBuilder.CellSize * ScanMeshBuilder.CellSize);
             }
+        }
+
+        float HorizontalArea(Vector3[] points)
+        {
+            Vector3 start = points[0];
+            float twiceArea = 0;
+            for (int i = 1; i < points.Length - 1; i++)
+            {
+                Vector3 a = origin.TransformVector(points[i] - start);
+                Vector3 b = origin.TransformVector(points[i + 1] - start);
+                twiceArea += Vector3.Cross(a, b).y;
+            }
+            return Mathf.Abs(twiceArea) * .5f;
+        }
+
+        static int ZonesForArea(float area)
+        {
+            if (area <= .000001f) return 0;
+            return Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(area / AreaPerZone + .00001f, RequiredSurfaces)),
+                1, RequiredSurfaces);
         }
         void AddSample(Vector3 point, Vector3 normal)
         {

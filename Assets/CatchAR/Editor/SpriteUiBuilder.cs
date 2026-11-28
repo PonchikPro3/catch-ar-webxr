@@ -16,6 +16,31 @@ namespace CatchAR.Editor
         static Sprite frame, clock, upperButton, lowerButton, burst;
         static Material hudType, buttonMaterial;
 
+        public static void ConfigureModeMenu(CatchHud hud)
+        {
+            var stack = hud.modeStack;
+            SetButtonAnchors(hud.fallingModeButton, .53f, 1);
+            SetButtonAnchors(hud.scanModeButton, 0, .47f);
+            stack.sizeDelta = new Vector2(660, 540);
+            var notice = hud.menuNotice.rectTransform;
+            notice.SetParent(stack, false);
+            notice.anchorMin = new Vector2(0, 0);
+            notice.anchorMax = new Vector2(1, 0);
+            notice.offsetMin = new Vector2(0, -104);
+            notice.offsetMax = new Vector2(0, -16);
+            notice.gameObject.SetActive(false);
+            hud.modes.SetActive(true);
+            EditorUtility.SetDirty(hud);
+        }
+
+        static void SetButtonAnchors(UnityEngine.UI.Button button, float bottom, float top)
+        {
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = new Vector2(0, bottom);
+            rect.anchorMax = new Vector2(1, top);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+        }
+
         public static void ConfigureSurfaceHud(CatchHud hud)
         {
             if (hud.elapsedText == null)
@@ -216,20 +241,13 @@ namespace CatchAR.Editor
             if (UnityEngine.Object.FindFirstObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-            var menu = Image("Menu", safe, 0, 0, 1, 1, null, WarmPalette.Cream);
-            hud.menu = menu.gameObject;
-            hud.menuStack = Center("MenuButtons", menu.transform, 660, 540);
-            hud.playButton = Button("Play", hud.menuStack, "Играть", .0f, .53f, 1, 1, upperButton, WarmPalette.Red, WarmPalette.Cream);
-            hud.exitButton = Button("Exit", hud.menuStack, "Выход", .0f, .0f, 1, .47f, lowerButton, WarmPalette.Peach, WarmPalette.Ink);
-            hud.menuNotice = Label("ARNotice", menu.transform, "", .1f, .08f, .9f, .22f, 27, WarmPalette.Ink);
-
             var modes = Image("ModeSelection", safe, 0, 0, 1, 1, null, WarmPalette.Cream);
             hud.modes = modes.gameObject;
-            hud.modeStack = Center("ModeButtons", modes.transform, 660, 766);
-            Label("ChooseMode", hud.modeStack, "Выбери режим", 0, .89f, 1, 1, 42, WarmPalette.Ink);
-            hud.fallingModeButton = Button("FallingMode", hud.modeStack, "Падающие", 0, .59f, 1, .87f, upperButton, WarmPalette.Red, WarmPalette.Cream);
-            hud.scanModeButton = Button("ScanMode", hud.modeStack, "Скан комнаты", 0, .29f, 1, .57f, lowerButton, WarmPalette.Red, WarmPalette.Cream);
-            hud.modeBackButton = Button("Back", hud.modeStack, "Назад", 0, 0, 1, .25f, lowerButton, WarmPalette.Peach, WarmPalette.Ink);
+            hud.modeStack = Center("ModeButtons", modes.transform, 660, 540);
+            hud.fallingModeButton = Button("FallingMode", hud.modeStack, "Падающие", 0, .53f, 1, 1, upperButton, WarmPalette.Red, WarmPalette.Cream);
+            hud.scanModeButton = Button("ScanMode", hud.modeStack, "Скан комнаты", 0, 0, 1, .47f, lowerButton, WarmPalette.Red, WarmPalette.Cream);
+            hud.menuNotice = Label("ARNotice", hud.modeStack, "", 0, 0, 1, 0, 27, WarmPalette.Ink);
+            ConfigureModeMenu(hud);
 
             var scan = Rect("Scan HUD", safe, 0, 0, 1, 1);
             hud.scanHud = scan.gameObject;
@@ -252,7 +270,6 @@ namespace CatchAR.Editor
             hud.scanPauseCaption = hud.scanPauseButton.GetComponentInChildren<TMP_Text>();
             hud.scanResetButton = Button("ResetScan", hud.scanControls, "Заново", 0, 0, .48f, .43f, lowerButton, WarmPalette.Peach, WarmPalette.Ink);
             hud.scanBackButton = Button("LeaveScan", hud.scanControls, "В меню", .52f, 0, 1, .43f, lowerButton, WarmPalette.Peach, WarmPalette.Ink);
-            modes.gameObject.SetActive(false);
             scan.gameObject.SetActive(false);
 
             var play = Rect("Play HUD", safe, 0, 0, 1, 1);

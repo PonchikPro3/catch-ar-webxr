@@ -2,12 +2,11 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using System.Runtime.InteropServices;
 using WebXR;
 
 namespace CatchAR
 {
-    public enum GamePhase { Ready, Placing, Countdown, Playing, Result, ModeSelection, Scanning }
+    public enum GamePhase { ModeSelection, Placing, Countdown, Playing, Result, Scanning }
     public enum CatchMode { Falling, SurfaceScanDebug }
 
     public sealed class CatchGame : MonoBehaviour
@@ -56,9 +55,6 @@ namespace CatchAR
         int spawned, lastActionFrame = -1;
         bool visible = true;
         float arRequestUntil;
-#if UNITY_WEBGL && !UNITY_EDITOR
-        [DllImport("__Internal")] static extern void CatchARQuit();
-#endif
         bool GroundHitAvailable => lastHit != null && lastHit.available && Time.unscaledTime - hitTime < .5f &&
             Vector3.Dot(lastHit.rotation * Vector3.up, Vector3.up) > .8f;
 
@@ -82,7 +78,7 @@ namespace CatchAR
         void Start()
         {
             Best = PlayerPrefs.GetInt("CatchAR.Best", 0);
-            Phase = GamePhase.Ready;
+            Phase = GamePhase.ModeSelection;
             placementMarker.SetActive(false);
             hud.Bind(this);
         }
@@ -94,7 +90,7 @@ namespace CatchAR
             if (arRequestUntil > 0 && Time.unscaledTime >= arRequestUntil)
             {
                 arRequestUntil = 0;
-                hud.playButton.interactable = true;
+                hud.SetModeButtonsEnabled(true);
                 if (!IsAR) hud.ShowMenuNotice("AR не запустилась. Разреши доступ к камере и попробуй ещё раз.");
             }
             if (Phase == GamePhase.Placing)
@@ -235,24 +231,10 @@ namespace CatchAR
                 hud.ShowMenuNotice("Для AR открой игру на телефоне с поддержкой WebXR и ARCore.");
                 return;
             }
-            hud.playButton.interactable = false;
+            hud.SetModeButtonsEnabled(false);
             arRequestUntil = Time.unscaledTime + 8;
             RoomSurfaceScanner.Configure(SelectedMode == CatchMode.SurfaceScanDebug);
             WebXRManager.Instance.ToggleAR();
-#endif
-        }
-
-        public void ExitGame()
-        {
-            scanner.End();
-            ClearTargets();
-            if (IsAR) WebXRManager.Instance.ToggleAR();
-#if UNITY_WEBGL && !UNITY_EDITOR
-            CatchARQuit();
-#elif UNITY_EDITOR
-            UnityEditor.EditorApplication.isPlaying = false;
-#else
-            Application.Quit();
 #endif
         }
 
@@ -300,13 +282,19 @@ namespace CatchAR
         {
             scanner.End();
             ClearTargets();
-            Phase = GamePhase.Ready;
+            Phase = GamePhase.ModeSelection;
             if (IsAR) WebXRManager.Instance.ToggleAR();
         }
 
-        public void ShowModes() { Phase = GamePhase.ModeSelection; }
-        public void SelectFallingMode() { SelectedMode = CatchMode.Falling; Phase = GamePhase.Ready; StartAR(); }
-        public void SelectRoomScanMode() { SelectedMode = CatchMode.SurfaceScanDebug; Phase = GamePhase.Ready; StartAR(); }
+        public void SelectFallingMode() { SelectMode(CatchMode.Falling); }
+        public void SelectRoomScanMode() { SelectMode(CatchMode.SurfaceScanDebug); }
+
+        void SelectMode(CatchMode mode)
+        {
+            if (IsAR || arRequestUntil > 0) return;
+            SelectedMode = mode;
+            StartAR();
+        }
         void BeginRoomScan()
         {
             ClearTargets();
@@ -430,7 +418,7 @@ namespace CatchAR
         void XRChanged(WebXRState state, int count, Rect left, Rect right)
         {
             arRequestUntil = 0;
-            hud.playButton.interactable = true;
+            hud.SetModeButtonsEnabled(true);
             ClearTargets();
             scanner.End();
             phaseTime = 0;
@@ -446,7 +434,7 @@ namespace CatchAR
             else
             {
                 xrCamera.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-                Phase = GamePhase.Ready;
+                Phase = GamePhase.ModeSelection;
             }
         }
 
