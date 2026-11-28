@@ -27,7 +27,7 @@ namespace CatchAR
         public int HorizontalCount { get; private set; }
         public int VerticalCount { get; private set; }
         public bool AtLimit => Count >= MaxSamples;
-        public const int RequiredSurfaces = 8;
+        public const int RequiredSurfaces = 16;
         const float AreaPerZone = .5f;
         public int SurfaceCount { get; private set; }
         public bool IsComplete { get; private set; }
@@ -42,7 +42,9 @@ namespace CatchAR
         GameObject sampleRoot;
         bool samplesDirty;
         int nextSample = -1;
-        const int MaxSamples = 2048;
+        // 3,200 cells cover 16 zones. Four quad strips per cell keep the
+        // 4,000-cell grid below the 16-bit mesh index limit.
+        const int MaxSamples = 4000;
         const float HorizontalCos = .98480775f;
         sealed class Region
         {

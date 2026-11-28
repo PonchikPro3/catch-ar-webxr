@@ -3,7 +3,7 @@ var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags
 for(int i=0;i<100;i++)
 {
  if(!g.scanner.TryGetRandomSurfacePoint(out var p,out var n))throw new System.Exception("No sampled surface point");
- bool supported=false;for(int j=0;j<8;j++){float x=(j%4-1.5f)*.8f,z=1.3f+(j/4)*1.2f,y=.14f+(j%2)*.12f;if(p.x>=x-.001f&&p.x<=x+.651f&&p.z>=z-.001f&&p.z<=z+.651f&&UnityEngine.Mathf.Abs(p.y-y)<.001f)supported=true;}
+bool supported=false;for(int j=0;j<CatchAR.RoomSurfaceScanner.RequiredSurfaces;j++){float x=(j%4-1.5f)*.8f,z=1.3f+(j/4)*1.2f,y=.14f+(j%2)*.12f;if(p.x>=x-.001f&&p.x<=x+.651f&&p.z>=z-.001f&&p.z<=z+.651f&&UnityEngine.Mathf.Abs(p.y-y)<.001f)supported=true;}
  if(!supported)throw new System.Exception("Spawn sample outside scanned geometry");
 }
 for(int i=0;i<10;i++)
