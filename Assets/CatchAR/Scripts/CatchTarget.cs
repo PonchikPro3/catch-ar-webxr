@@ -32,7 +32,8 @@ namespace CatchAR
         public Vector3 SurfacePoint { get; private set; }
         Vector3 surfaceNormal;
         CatchGame game;
-        float fallSpeed, acceleration, age, landedAge, landingClearance;
+        float fallSpeed, acceleration, age, landedAge, landingClearance, landingScale;
+        const float GroundHoldDuration = 2f;
         const float LandingDuration = .25f;
         bool resolved, landed;
 
@@ -57,17 +58,30 @@ namespace CatchAR
         {
             if (!game.SimulationActive) return;
             float dt = Time.deltaTime;
-            if (resolved)
+            if (landed)
             {
-                if (!landed) return;
                 landedAge += dt;
-                float remainingScale = 1 - Mathf.SmoothStep(0, 1, landedAge / LandingDuration);
-                transform.localScale = Vector3.one * remainingScale;
+                if (landedAge < GroundHoldDuration) return;
+                if (!resolved)
+                {
+                    resolved = true;
+                    GetComponent<Collider>().enabled = false;
+                }
+
+                float fade = (landedAge - GroundHoldDuration) / LandingDuration;
+                float remainingScale = 1 - Mathf.SmoothStep(0, 1, fade);
+                transform.localScale = Vector3.one * (landingScale * remainingScale);
                 Vector3 grounded = transform.position;
                 grounded.y = GroundHeight + landingClearance * remainingScale;
                 transform.position = grounded;
+                if (fade >= 1f)
+                {
+                    game.RegisterEscape(this);
+                    Destroy(gameObject);
+                }
                 return;
             }
+            if (resolved) return;
             age += dt;
             if (!IsSurfaceTarget) core.Rotate(AngularVelocity * dt, Space.Self);
             float scale = Mathf.SmoothStep(0, 1, Mathf.Clamp01(age / .22f));
@@ -87,12 +101,13 @@ namespace CatchAR
             transform.position = position;
             if (touchesGround)
             {
-                landed = resolved = true;
-                landingClearance = clearance;
-                GetComponent<Collider>().enabled = false;
-                game.RegisterEscape(this);
-                // Finish cleanup even if the round ends during the landing animation.
-                Destroy(gameObject, LandingDuration);
+                landed = true;
+                landingScale = scale;
+                // Settle upright and align the base of the model with the floor.
+                core.rotation = Quaternion.Euler(0f, core.eulerAngles.y, 0f);
+                landingClearance = position.y - VisualBounds.min.y;
+                position.y = GroundHeight + landingClearance;
+                transform.position = position;
             }
         }
 
