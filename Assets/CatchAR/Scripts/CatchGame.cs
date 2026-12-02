@@ -380,7 +380,7 @@ namespace CatchAR
             Vector3 projected = ViewCamera.WorldToScreenPoint(target.VisualBounds.center);
             bool special = IsSurfaceMode ? Caught == 5 || Caught == SurfaceCatchGoal : target.IsGold || Combo >= 3;
             hud.ShowCatchEffect(screenPoint ?? (projected.z > 0 ? (Vector2?)projected : null), IsSurfaceMode ? 1 : points, special);
-            sounds?.Catch(special);
+            sounds?.Catch();
             if (IsSurfaceMode && Caught >= SurfaceCatchGoal) EndRound();
         }
 
@@ -413,7 +413,7 @@ namespace CatchAR
         void EndRound()
         {
             Phase = GamePhase.Result;
-            sounds?.Finish(IsSurfaceMode);
+            sounds?.Finish();
             phaseTime = 0;
             ClearTargets();
             if (!IsSurfaceMode && Score > Best)

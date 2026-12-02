@@ -210,7 +210,7 @@ namespace CatchAR.Editor
         {
             PlayerSettings.companyName = "AR Lab";
             PlayerSettings.productName = "Catch AR — Поймай объект";
-            PlayerSettings.bundleVersion = "1.8.0";
+            PlayerSettings.bundleVersion = "1.8.1";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = true;
             PlayerSettings.defaultWebScreenWidth = 1280;
@@ -400,15 +400,13 @@ namespace CatchAR.Editor
             var source = game.GetComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0;
-            sounds.buttons = new[] { Sound("click_002"), Sound("click_004") };
-            sounds.catches = new[] { Sound("pluck_001"), Sound("pluck_002"), Sound("drop_001"), Sound("drop_002"), Sound("drop_003") };
-            sounds.bonuses = new[] { Sound("jingles_PIZZA04"), Sound("jingles_PIZZA16") };
+            sounds.button = Sound("toggle_002");
+            sounds.pickup = Sound("drop_001");
             sounds.tick = Sound("tick_001");
             sounds.urgentTick = Sound("tick_004");
             sounds.countdown = Sound("select_008");
             sounds.start = Sound("confirmation_001");
-            sounds.timeUp = Sound("jingles_NES07");
-            sounds.allCaught = Sound("jingles_NES13");
+            sounds.victory = Sound("jingles_NES03");
             game.sounds = sounds;
             EditorUtility.SetDirty(source);
             EditorUtility.SetDirty(sounds);

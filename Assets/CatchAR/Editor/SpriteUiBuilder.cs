@@ -245,6 +245,7 @@ namespace CatchAR.Editor
 
         public static void ConfigureFeedback(CatchHud hud)
         {
+            hud.result.GetComponent<UnityEngine.UI.Image>().color = new Color32(106, 57, 64, 255);
             if (hud.feedback != null)
             {
                 ConfigureElapsedPlate(hud);
