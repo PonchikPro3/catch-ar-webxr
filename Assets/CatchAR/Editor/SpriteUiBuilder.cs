@@ -249,6 +249,7 @@ namespace CatchAR.Editor
             if (hud.feedback != null)
             {
                 ConfigureElapsedPlate(hud);
+                ConfigureCountdown(hud);
                 return;
             }
             const string sheet = "Assets/Effects and UI.png";
@@ -287,12 +288,7 @@ namespace CatchAR.Editor
             LabelPlate(hud.elapsedText, plate, material, WarmPalette.Ink);
             ConfigureElapsedPlate(hud);
 
-            var number = hud.countdownText.rectTransform;
-            number.anchorMin = number.anchorMax = new Vector2(.5f, .5f);
-            number.sizeDelta = new Vector2(205, 176);
-            hud.countdownText.fontSizeMax = 138;
-            hud.countdownText.fontSizeMin = 78;
-            LabelPlate(hud.countdownText, plate, material, WarmPalette.Ink);
+            ConfigureCountdown(hud);
 
             var placement = hud.placementText.transform.parent.GetComponent<UnityEngine.UI.Image>();
             StylePlate(placement, plate, material, WarmPalette.Cream);
@@ -323,6 +319,55 @@ namespace CatchAR.Editor
             hud.menuNotice.gameObject.SetActive(true);
             hud.noticePlate.SetActive(false);
             EditorUtility.SetDirty(hud);
+        }
+
+        static void ConfigureCountdown(CatchHud hud)
+        {
+            var root = hud.countdown.transform;
+            var number = hud.countdownText.rectTransform;
+            if (number.parent != root)
+            {
+                var previous = number.parent;
+                number.SetParent(root, false);
+                if (previous.name == "NumberPanel") UnityEngine.Object.DestroyImmediate(previous.gameObject);
+            }
+            number.anchorMin = new Vector2(.02f, 0);
+            number.anchorMax = new Vector2(.98f, 1);
+            number.offsetMin = number.offsetMax = Vector2.zero;
+            hud.countdownText.fontSizeMin = 96;
+            hud.countdownText.fontSizeMax = 288;
+            hud.countdownText.textWrappingMode = TextWrappingModes.NoWrap;
+            if (hud.countdownRays == null)
+            {
+                hud.countdownRays = Image("CountdownRays", root, .5f, .5f, .5f, .5f, hud.feedback.cross, WarmPalette.Peach);
+                hud.countdownRays.rectTransform.sizeDelta = new Vector2(270, 270);
+                hud.countdownRays.transform.SetAsFirstSibling();
+            }
+        }
+
+        public static void ConfigureTypeface(CatchHud hud, TMP_FontAsset face)
+        {
+            var outlined = OutlinedTypeface(face);
+            foreach (var label in hud.GetComponentsInChildren<TMP_Text>(true))
+            {
+                bool useOutline = label == hud.score || label == hud.elapsedText || label == hud.countdownText;
+                label.font = face;
+                label.fontSharedMaterial = useOutline ? outlined : face.material;
+                label.fontStyle &= ~FontStyles.Bold;
+            }
+        }
+
+        static Material OutlinedTypeface(TMP_FontAsset face)
+        {
+            string path = Art + "/Balsamiq Outlined Type.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            material = new Material(face.material);
+            material.EnableKeyword("OUTLINE_ON");
+            material.SetFloat("_OutlineWidth", .24f);
+            material.SetColor("_OutlineColor", WarmPalette.Ink);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         static void ConfigureElapsedPlate(CatchHud hud)
@@ -378,16 +423,7 @@ namespace CatchAR.Editor
                 buttonMaterial.SetColor("_BorderColor", WarmPalette.Cream);
                 AssetDatabase.CreateAsset(buttonMaterial, buttonPath);
             }
-            string typePath = Art + "/OutlinedType.mat";
-            hudType = AssetDatabase.LoadAssetAtPath<Material>(typePath);
-            if (hudType == null)
-            {
-                hudType = new Material(font.material);
-                hudType.EnableKeyword("OUTLINE_ON");
-                hudType.SetFloat("_OutlineWidth", .16f);
-                hudType.SetColor("_OutlineColor", WarmPalette.Ink);
-                AssetDatabase.CreateAsset(hudType, typePath);
-            }
+            hudType = OutlinedTypeface(font);
             var root = new GameObject("Game UI", typeof(Canvas), typeof(UnityEngine.UI.CanvasScaler), typeof(UnityEngine.UI.GraphicRaycaster));
             root.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var scaler = root.GetComponent<UnityEngine.UI.CanvasScaler>();
@@ -519,7 +555,7 @@ namespace CatchAR.Editor
         static TMP_Text Label(string name, Transform parent, string text, float x0, float y0, float x1, float y1, float size, Color color, bool outline = false)
         {
             var label = Rect(name, parent, x0, y0, x1, y1).gameObject.AddComponent<TextMeshProUGUI>();
-            label.font = font; label.text = text; label.fontSize = size; label.fontStyle = FontStyles.Bold;
+            label.font = font; label.text = text; label.fontSize = size;
             label.enableAutoSizing = true; label.fontSizeMin = size * .7f; label.fontSizeMax = size;
             label.alignment = TextAlignmentOptions.Center; label.color = color; label.raycastTarget = false;
             if (outline) label.fontSharedMaterial = hudType;

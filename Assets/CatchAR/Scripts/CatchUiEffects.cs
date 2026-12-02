@@ -28,7 +28,7 @@ namespace CatchAR
             label.font = scoreStyle.font;
             label.fontSharedMaterial = scoreStyle.fontSharedMaterial;
             label.fontSize = special ? 56 : 43;
-            label.fontStyle = FontStyles.Bold;
+            label.fontStyle = scoreStyle.fontStyle;
             label.alignment = TextAlignmentOptions.Center;
             label.color = special ? WarmPalette.Peach : WarmPalette.Cream;
             label.raycastTarget = false;

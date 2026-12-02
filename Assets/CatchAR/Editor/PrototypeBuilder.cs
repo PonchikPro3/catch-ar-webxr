@@ -210,7 +210,7 @@ namespace CatchAR.Editor
         {
             PlayerSettings.companyName = "AR Lab";
             PlayerSettings.productName = "Catch AR — Поймай объект";
-            PlayerSettings.bundleVersion = "1.8.1";
+            PlayerSettings.bundleVersion = "1.8.2";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = true;
             PlayerSettings.defaultWebScreenWidth = 1280;
@@ -278,18 +278,23 @@ namespace CatchAR.Editor
             AssetDatabase.SaveAssets();
         }
 
-        static TMP_FontAsset CreateFont()
+        public static TMP_FontAsset CreateFont()
         {
-            const string fontPath = "Assets/TextMesh Pro/Fonts/LiberationSans.ttf";
+            const string fontPath = "Assets/CatchAR/Art/Fonts/BalsamiqSans-Bold.ttf";
+            const string assetPath = "Assets/CatchAR/Art/Fonts/Balsamiq Interface.asset";
             AssetDatabase.ImportAsset(fontPath);
-            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/CatchAR/Art/Liberation Interface Font.asset");
+            var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(assetPath);
             if (existing != null) return existing;
-            var asset = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(fontPath), 64, 6,
-                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048, AtlasPopulationMode.Dynamic, true);
-            asset.name = "Liberation Interface Font";
-            asset.TryAddCharacters(string.Concat(Enumerable.Range(32, 95).Select(c => (char)c)) +
-                string.Concat(Enumerable.Range(0x400, 256).Select(c => (char)c)) + "·—–×●");
-            AssetDatabase.CreateAsset(asset, "Assets/CatchAR/Art/Liberation Interface Font.asset");
+            var asset = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>(fontPath), 64, 8,
+                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
+            asset.name = "Balsamiq Interface";
+            const string punctuation = "Ёё«»·—–×…";
+            string characters = string.Concat(Enumerable.Range(32, 95).Select(c => (char)c)) +
+                string.Concat(Enumerable.Range(0x410, 64).Select(c => (char)c)) + punctuation;
+            if (!asset.TryAddCharacters(characters, out string missing))
+                throw new InvalidOperationException("Missing interface glyphs: " + missing);
+            asset.atlasPopulationMode = AtlasPopulationMode.Static;
+            AssetDatabase.CreateAsset(asset, assetPath);
             AssetDatabase.AddObjectToAsset(asset.material, asset);
             foreach (var atlas in asset.atlasTextures) AssetDatabase.AddObjectToAsset(atlas, asset);
             EditorUtility.SetDirty(asset);

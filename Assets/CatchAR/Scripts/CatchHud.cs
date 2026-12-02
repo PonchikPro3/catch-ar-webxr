@@ -12,6 +12,7 @@ namespace CatchAR
         public TMP_Text elapsedText, resultHeading;
         public UnityEngine.UI.Slider timeSlider;
         public Graphic timerFill;
+        public Image countdownRays;
         public RectTransform timerRow, clockIcon, scoreRect, safeArea, resultStack, placementStack, effects;
         public UnityEngine.UI.Button replayButton, menuButton, placeButton;
         public CatchUiEffects feedback;
@@ -22,7 +23,7 @@ namespace CatchAR
         public UnityEngine.UI.Slider scanProgress;
         public UnityEngine.UI.Button fallingModeButton, scanModeButton, scanPauseButton, scanResetButton, scanBackButton;
         CatchGame game;
-        int previousScore = -1, lastSecond = -1;
+        int previousScore = -1, lastSecond = -1, countdownValue = -1;
         float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil, resultAge;
         bool resultWasVisible;
 
@@ -60,9 +61,7 @@ namespace CatchAR
             bool showResult = game.Phase == GamePhase.Result;
             result.SetActive(showResult);
             placement.SetActive(game.Phase == GamePhase.Placing);
-            countdown.SetActive(game.Phase == GamePhase.Countdown);
-            countdownText.text = Mathf.Max(1, 3 - Mathf.FloorToInt(phaseTime)).ToString();
-            countdownText.transform.localScale = Vector3.one * (1 + .12f * Mathf.Exp(-8 * (phaseTime % 1)));
+            RefreshCountdown(phaseTime, playing);
             if (previousScore != game.Score)
             {
                 scoreFrom = shownScore;
@@ -109,6 +108,43 @@ namespace CatchAR
             }
             else resultStack.localScale = Vector3.one;
             resultWasVisible = showResult;
+        }
+
+        void RefreshCountdown(float phaseTime, bool playing)
+        {
+            bool launch = playing && phaseTime < .48f;
+            bool visible = launch || game.Phase == GamePhase.Countdown;
+            countdown.SetActive(visible);
+            if (!visible) return;
+
+            int value = launch ? 0 : Mathf.Max(1, 3 - Mathf.FloorToInt(phaseTime));
+            if (value != countdownValue)
+            {
+                countdownValue = value;
+                countdownText.SetText(launch ? "ЛОВИ!" : value.ToString());
+                countdownText.fontSizeMax = launch ? 172 : 288;
+            }
+
+            float beat = phaseTime % 1;
+            float progress = Mathf.Clamp01(beat / .31f) - 1;
+            float spring = 1 + 2.9f * progress * progress * progress + 1.9f * progress * progress;
+            float fade = 1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(launch ? .27f : .72f, launch ? .48f : 1f, beat));
+            float tilt = (value == 2 ? 1 : -1) * 13f * Mathf.Exp(-beat * 9f);
+            var number = countdownText.rectTransform;
+            number.localScale = Vector3.one * (Mathf.LerpUnclamped(.49f, 1, spring) * Mathf.Lerp(.89f, 1, fade));
+            number.localRotation = Quaternion.Euler(0, 0, tilt);
+            Color ink = value == 2 ? WarmPalette.Orange : WarmPalette.Cream;
+            ink.a = fade;
+            countdownText.color = ink;
+
+            if (countdownRays == null) return;
+            float burst = Mathf.Clamp01(beat / .58f);
+            var rays = countdownRays.rectTransform;
+            rays.localScale = Vector3.one * Mathf.Lerp(.57f, 1.74f, 1 - (1 - burst) * (1 - burst));
+            rays.localRotation = Quaternion.Euler(0, 0, tilt + (value == 2 ? -7 : 7));
+            Color accent = value == 2 ? WarmPalette.Cream : WarmPalette.Peach;
+            accent.a = Mathf.Sin(burst * Mathf.PI) * .92f;
+            countdownRays.color = accent;
         }
 
         public static string FormatElapsed(float seconds)

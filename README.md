@@ -96,7 +96,7 @@ GitHub Pages раздаёт каталог **`docs/` ветки `main`**. Пос
 
 [Инструкция автора по подключению](https://github.com/De-Panther/unity-webxr-export/blob/master/Documentation/Getting-Started.md) описывает XR-провайдер и необходимость HTTPS/localhost.
 
-Интерфейс использует свободный Liberation Sans; лицензия SIL OFL сохранена в `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`.
+Игровой интерфейс использует [Balsamiq Sans Bold](https://github.com/google/fonts/tree/main/ofl/balsamiqsans). Лицензия SIL OFL сохранена в `Assets/CatchAR/Art/Fonts/BalsamiqSans-OFL.txt`. Цифры обратного отсчёта появляются над изображением с камеры с анимированными штрихами, а на старте появляется «ЛОВИ!».
 
 AR-трекинг и видеопроход нужно проверять на физическом совместимом устройстве: настольный режим их не эмулирует.
 
