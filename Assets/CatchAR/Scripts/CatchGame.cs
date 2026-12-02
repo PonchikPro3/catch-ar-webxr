@@ -91,7 +91,7 @@ namespace CatchAR
             {
                 arRequestUntil = 0;
                 hud.SetModeButtonsEnabled(true);
-                if (!IsAR) hud.ShowMenuNotice("AR не запустилась. Разреши доступ к камере и попробуй ещё раз.");
+                if (!IsAR) hud.ShowMenuNotice("Камера не завелась. Разреши доступ и попробуй ещё раз.");
             }
             if (Phase == GamePhase.Placing)
             {
@@ -211,8 +211,7 @@ namespace CatchAR
             }
             if (selected != null)
             {
-                hud.ShowCatchEffect(screenPoint ?? (Vector2)ViewCamera.WorldToScreenPoint(selected.transform.position));
-                selected.Catch();
+                selected.Catch(screenPoint);
             }
             else
             {
@@ -228,7 +227,7 @@ namespace CatchAR
 #else
             if (WebXRManager.Instance == null || !WebXRManager.Instance.isSupportedAR)
             {
-                hud.ShowMenuNotice("Для AR открой игру на телефоне с поддержкой WebXR и ARCore.");
+                hud.ShowMenuNotice("Дурачкам нужна AR. Открой игру в Chrome на Android с ARCore.");
                 return;
             }
             hud.SetModeButtonsEnabled(false);
@@ -353,7 +352,7 @@ namespace CatchAR
             targets.Add(target);
         }
 
-        public void RegisterCatch(CatchTarget target)
+        public void RegisterCatch(CatchTarget target, Vector2? screenPoint = null)
         {
             if (Phase != GamePhase.Playing || !targets.Remove(target)) return;
             Combo = Time.time - lastCatch < 1.8f ? Mathf.Min(Combo + 1, 5) : 1;
@@ -362,6 +361,9 @@ namespace CatchAR
             Caught++;
             if (IsSurfaceMode) Score = Caught;
             else Score += points;
+            Vector3 projected = ViewCamera.WorldToScreenPoint(target.VisualBounds.center);
+            bool special = IsSurfaceMode ? Caught == 5 || Caught == SurfaceCatchGoal : target.IsGold || Combo >= 3;
+            hud.ShowCatchEffect(screenPoint ?? (projected.z > 0 ? (Vector2?)projected : null), IsSurfaceMode ? 1 : points, special);
             if (audioSource != null && catchSound != null)
             {
                 audioSource.pitch = 1 + Combo * .08f;

@@ -111,11 +111,11 @@ namespace CatchAR
             }
         }
 
-        public void Catch()
+        public void Catch(Vector2? screenPoint = null)
         {
             if (resolved) return;
             resolved = true;
-            game.RegisterCatch(this);
+            game.RegisterCatch(this, screenPoint);
             Destroy(gameObject);
         }
 

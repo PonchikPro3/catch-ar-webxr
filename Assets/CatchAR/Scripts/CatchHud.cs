@@ -13,7 +13,8 @@ namespace CatchAR
         public Graphic timerFill;
         public RectTransform timerRow, clockIcon, scoreRect, safeArea, resultStack, placementStack, effects;
         public UnityEngine.UI.Button replayButton, menuButton, placeButton;
-        public Sprite touchBurst;
+        public CatchUiEffects feedback;
+        public GameObject noticePlate, elapsedPlate;
         public GameObject modes, scanHud;
         public RectTransform modeStack, scanControls, scanInfo;
         public TMP_Text scanStatus, scanCounts, scanSource, scanPauseCaption;
@@ -21,7 +22,8 @@ namespace CatchAR
         public UnityEngine.UI.Button fallingModeButton, scanModeButton, scanPauseButton, scanResetButton, scanBackButton;
         CatchGame game;
         int previousScore = -1, lastSecond = -1;
-        float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil;
+        float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil, resultAge;
+        bool resultWasVisible;
 
         public void Bind(CatchGame owner)
         {
@@ -45,7 +47,8 @@ namespace CatchAR
             scanHud.SetActive(game.Phase == GamePhase.Scanning);
             if (game.Phase == GamePhase.Scanning) RefreshScan();
             playHud.SetActive(playing || game.Phase == GamePhase.Countdown);
-            result.SetActive(game.Phase == GamePhase.Result);
+            bool showResult = game.Phase == GamePhase.Result;
+            result.SetActive(showResult);
             placement.SetActive(game.Phase == GamePhase.Placing);
             countdown.SetActive(game.Phase == GamePhase.Countdown);
             countdownText.text = Mathf.Max(1, 3 - Mathf.FloorToInt(phaseTime)).ToString();
@@ -59,11 +62,11 @@ namespace CatchAR
             scoreAge += Time.unscaledDeltaTime;
             shownScore = Mathf.Lerp(scoreFrom, game.Score, Mathf.SmoothStep(0, 1, scoreAge / .28f));
             score.SetText(Mathf.RoundToInt(shownScore).ToString() + (surface ? " / 10" : ""));
-            elapsedText.gameObject.SetActive(surface);
+            (elapsedPlate != null ? elapsedPlate : elapsedText.gameObject).SetActive(surface);
             elapsedText.text = FormatElapsed(game.Elapsed);
             float punch = Mathf.Sin(Mathf.Min(1, scoreAge / .42f) * Mathf.PI) * Mathf.Exp(-scoreAge * 4);
-            scoreRect.localScale = Vector3.one * (1 + .4f * punch);
-            scoreRect.localRotation = Quaternion.Euler(0, 0, -7 * punch);
+            scoreRect.localScale = new Vector3(1 + .46f * punch, 1 + .70f * punch, 1);
+            scoreRect.localRotation = Quaternion.Euler(0, 0, -8 * punch);
             score.color = Color.Lerp(WarmPalette.Cream, WarmPalette.Orange, punch * 2);
             float ratio = surface ? (float)game.Caught / CatchGame.SurfaceCatchGoal : Mathf.Clamp01(game.Remaining / game.roundDuration);
             timeSlider.SetValueWithoutNotify(ratio);
@@ -78,9 +81,24 @@ namespace CatchAR
             timerRow.localScale = Vector3.one * (1 + (urgent ? .018f * Mathf.Sin(Time.unscaledTime * 12) : .006f * tick));
             timerFill.color = urgent ? Color.Lerp(WarmPalette.Red, WarmPalette.Orange, .5f + .5f * Mathf.Sin(Time.unscaledTime * 8))
                 : Color.Lerp(WarmPalette.Orange, WarmPalette.Peach, ratio);
-            resultHeading.text = surface ? "10 объектов поймано!\nТвоё время" : "Время вышло";
+            resultHeading.text = surface ? "Все 10 в кармане!\nТвоё время" : "Всё, отлов окончен!\nОчки за раунд";
             resultScore.text = surface ? FormatElapsed(game.Elapsed) : game.Score.ToString();
-            menuNotice.gameObject.SetActive(Time.unscaledTime < noticeUntil);
+            var notice = noticePlate != null ? noticePlate : menuNotice.gameObject;
+            notice.SetActive(Time.unscaledTime < noticeUntil);
+            if (showResult)
+            {
+                if (!resultWasVisible)
+                {
+                    resultAge = 0;
+                    feedback?.Finish(resultStack, surface || game.Caught > 0);
+                }
+                resultAge += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(resultAge / .45f) - 1;
+                float overshoot = 1 + 2.7f * t * t * t + 1.7f * t * t;
+                resultStack.localScale = Vector3.one * Mathf.LerpUnclamped(.72f, 1, overshoot);
+            }
+            else resultStack.localScale = Vector3.one;
+            resultWasVisible = showResult;
         }
 
         public static string FormatElapsed(float seconds)
@@ -94,27 +112,26 @@ namespace CatchAR
             if (safeArea == null) return;
             float width = safeArea.rect.width;
             timerRow.sizeDelta = new Vector2(Mathf.Min(840, width - 64), 80);
-            float buttonWidth = Mathf.Min(660, width * .82f);
+            float buttonWidth = Mathf.Min(660, Mathf.Min(width * .82f, safeArea.rect.height * .78f));
             resultStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * 1.12f);
             placementStack.sizeDelta = new Vector2(Mathf.Min(760, width * .9f), 340);
-            modeStack.sizeDelta = new Vector2(buttonWidth, buttonWidth * .82f);
             scanControls.sizeDelta = new Vector2(Mathf.Min(800, width * .92f), 190);
-            scanInfo.sizeDelta = new Vector2(Mathf.Min(840, width - 64), 160);
+            scanInfo.sizeDelta = new Vector2(Mathf.Min(840, width - 64), 196);
         }
 
         void RefreshScan()
         {
             var scan = game.scanner;
             if (scanProgress != null) scanProgress.SetValueWithoutNotify(scan.Progress);
-            scanStatus.text = "Сканируй комнату вокруг себя";
-            scanPauseCaption.text = scan.IsComplete ? "Скан завершён" : scan.IsPaused ? "Продолжить" : "Зафиксировать";
+            scanStatus.text = "Ищем укрытия!\nМедленно наведи камеру на пол и столы.";
+            scanPauseCaption.text = scan.IsComplete ? "Укрытия найдены!" : scan.IsPaused ? "Сканировать дальше" : "Пауза скана";
             scanPauseButton.interactable = !scan.IsComplete && (scan.IsPaused || (scan.Count > 0 && scan.IsTracking));
         }
 
         public void SetPlacement(bool found, bool fallbackAvailable)
         {
-            placementText.text = found ? "Пол найден!\nРазмести здесь игровую область." : fallbackAvailable
-                ? "Пол пока не найден.\nМожно разместить область на 1,5 м ниже телефона." : "Наведи камеру на пол\nи медленно двигай телефон.";
+            placementText.text = found ? "Пол на месте!\nЖми «Сюда!» — начнётся отлов." : fallbackAvailable
+                ? "Пол прячется.\n«Сюда!» отметит точку на 1,5 м ниже телефона." : "Дурачкам нужна посадка.\nНаведи камеру на пол и медленно подвигай телефоном.";
             placeButton.interactable = found || fallbackAvailable;
         }
 
@@ -130,22 +147,11 @@ namespace CatchAR
             scanModeButton.interactable = enabled;
         }
 
-        public void ShowCatchEffect(Vector2 screenPoint)
+        public void ShowCatchEffect(Vector2? screenPoint, int points, bool special)
         {
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(effects, screenPoint, null, out Vector2 local);
-            var go = new GameObject("ThreeStrokeCatch", typeof(RectTransform), typeof(CanvasGroup), typeof(UnityEngine.UI.Image));
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(effects, false);
-            rect.anchoredPosition = local;
-            rect.sizeDelta = new Vector2(116, 164);
-            rect.localRotation = Quaternion.Euler(0, 0, Random.Range(-22, 22));
-            rect.localScale = Vector3.one * .22f;
-            var image = go.GetComponent<UnityEngine.UI.Image>();
-            image.sprite = touchBurst;
-            image.color = WarmPalette.Cream;
-            image.preserveAspect = true;
-            image.raycastTarget = false;
-            go.AddComponent<CatchTouchBurst>().opacity = go.GetComponent<CanvasGroup>();
+            if (feedback == null) return;
+            if (screenPoint.HasValue) feedback.Catch(screenPoint.Value, points, special);
+            feedback.Score(scoreRect, special);
         }
     }
 }

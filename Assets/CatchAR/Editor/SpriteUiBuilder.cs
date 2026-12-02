@@ -16,7 +16,7 @@ namespace CatchAR.Editor
         const string FallingModeName = "Поймай дурачков";
         const string ScanModeName = "10 негодников";
         static TMP_FontAsset font;
-        static Sprite frame, clock, upperButton, lowerButton, burst;
+        static Sprite frame, clock, upperButton, lowerButton;
         static Material hudType, buttonMaterial;
 
         public static void ConfigureModeMenu(CatchHud hud)
@@ -40,7 +40,7 @@ namespace CatchAR.Editor
 
             ConfigureModeButton(hud.fallingModeButton, FallingModeName, .32f, .51f);
             ConfigureModeButton(hud.scanModeButton, ScanModeName, .10f, .29f);
-            var notice = hud.menuNotice.rectTransform;
+            var notice = hud.noticePlate != null ? (RectTransform)hud.noticePlate.transform : hud.menuNotice.rectTransform;
             notice.SetParent(stack, false);
             notice.anchorMin = Vector2.zero;
             notice.anchorMax = new Vector2(1, .10f);
@@ -229,18 +229,140 @@ namespace CatchAR.Editor
                 new[] { new Vector2(62, 392), new Vector2(775, 347), new Vector2(733, 623), new Vector2(63, 568) });
             lowerButton = Slice(texture, "ExitButton", new Rect(57, 140, 684, 274),
                 new[] { new Vector2(65, 610), new Vector2(723, 664), new Vector2(740, 816), new Vector2(58, 884) });
-            burst = Slice(texture, "ThreeStrokeBurst", new Rect(829, 200, 188, 270));
+            Slice(texture, "ThreeStrokeBurst", new Rect(829, 200, 188, 270));
         }
 
-        static Sprite Slice(Texture2D texture, string name, Rect rect, Vector2[] polygon = null)
+        static Sprite Slice(Texture2D texture, string name, Rect rect, Vector2[] polygon = null, Vector4 border = default)
         {
             string path = Art + "/" + name + ".asset";
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
             if (sprite != null) return sprite;
-            sprite = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+            sprite = Sprite.Create(texture, rect, new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, border);
             sprite.name = name;
             AssetDatabase.CreateAsset(sprite, path);
             return sprite;
+        }
+
+        public static void ConfigureFeedback(CatchHud hud)
+        {
+            if (hud.feedback != null)
+            {
+                ConfigureElapsedPlate(hud);
+                return;
+            }
+            const string sheet = "Assets/Effects and UI.png";
+            var importer = (TextureImporter)AssetImporter.GetAtPath(sheet);
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.alphaIsTransparency = true;
+            importer.mipmapEnabled = false;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.SaveAndReimport();
+            var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(sheet);
+            var plate = Slice(texture, "ComicPanel", new Rect(476, 82, 481, 202), border: Vector4.one * 16);
+            var material = AssetDatabase.LoadAssetAtPath<Material>(Art + "/PaletteButtons.mat");
+
+            var effects = hud.effects.gameObject.AddComponent<CatchUiEffects>();
+            effects.strokes = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "/ThreeStrokeBurst.asset");
+            effects.cross = Slice(texture, "ComicImpact", new Rect(557, 334, 165, 165));
+            effects.pop = Slice(texture, "ComicPop", new Rect(43, 431, 278, 122));
+            effects.wow = Slice(texture, "ComicWow", new Rect(15, 620, 415, 123));
+            effects.crown = Slice(texture, "ComicCrown", new Rect(649, 600, 269, 203));
+            effects.confetti = new[]
+            {
+                Slice(texture, "ComicTriangle", new Rect(59, 163, 86, 96)),
+                Slice(texture, "ComicShard", new Rect(162, 215, 76, 60)),
+                Slice(texture, "ComicStar", new Rect(280, 196, 110, 95)),
+                Slice(texture, "ComicDot", new Rect(180, 103, 83, 78))
+            };
+            effects.scoreStyle = hud.score;
+            hud.feedback = effects;
+
+            hud.score.rectTransform.sizeDelta = new Vector2(280, 100);
+            hud.score.rectTransform.anchoredPosition = new Vector2(0, -166);
+            hud.scoreRect = LabelPlate(hud.score, plate, material, WarmPalette.Ink);
+            hud.elapsedText.rectTransform.sizeDelta = new Vector2(218, 59);
+            hud.elapsedText.rectTransform.anchoredPosition = new Vector2(0, -253);
+            LabelPlate(hud.elapsedText, plate, material, WarmPalette.Ink);
+            ConfigureElapsedPlate(hud);
+
+            var number = hud.countdownText.rectTransform;
+            number.anchorMin = number.anchorMax = new Vector2(.5f, .5f);
+            number.sizeDelta = new Vector2(205, 176);
+            hud.countdownText.fontSizeMax = 138;
+            hud.countdownText.fontSizeMin = 78;
+            LabelPlate(hud.countdownText, plate, material, WarmPalette.Ink);
+
+            var placement = hud.placementText.transform.parent.GetComponent<UnityEngine.UI.Image>();
+            StylePlate(placement, plate, material, WarmPalette.Cream);
+            Caption(hud.placeButton, "Сюда!");
+
+            var scan = (RectTransform)hud.scanProgress.transform;
+            scan.anchorMin = new Vector2(0, .78f);
+            scan.anchorMax = new Vector2(1, .78f);
+            hud.scanStatus.rectTransform.anchorMax = new Vector2(1, .52f);
+            hud.scanStatus.color = WarmPalette.Ink;
+            LabelPlate(hud.scanStatus, plate, material, WarmPalette.Cream);
+            Caption(hud.scanResetButton, "Пересканировать");
+            Caption(hud.scanBackButton, "К выбору");
+
+            var resultPlate = Image("ResultPanel", hud.resultStack, 0, .62f, 1, 1, plate, WarmPalette.Ink);
+            resultPlate.transform.SetAsFirstSibling();
+            StylePlate(resultPlate, plate, material, WarmPalette.Ink);
+            hud.resultHeading.color = WarmPalette.Cream;
+            hud.resultHeading.rectTransform.anchorMin = new Vector2(.06f, .827f);
+            hud.resultHeading.rectTransform.anchorMax = new Vector2(.94f, .981f);
+            hud.resultScore.color = WarmPalette.Peach;
+            hud.resultScore.rectTransform.anchorMin = new Vector2(.055f, .636f);
+            hud.resultScore.rectTransform.anchorMax = new Vector2(.945f, .83f);
+            Caption(hud.replayButton, "Ещё заход!");
+            Caption(hud.menuButton, "К режимам");
+
+            hud.noticePlate = LabelPlate(hud.menuNotice, plate, material, WarmPalette.Ink).gameObject;
+            hud.menuNotice.gameObject.SetActive(true);
+            hud.noticePlate.SetActive(false);
+            EditorUtility.SetDirty(hud);
+        }
+
+        static void ConfigureElapsedPlate(CatchHud hud)
+        {
+            hud.elapsedPlate = hud.elapsedText.transform.parent.gameObject;
+            hud.elapsedText.gameObject.SetActive(true);
+            hud.elapsedPlate.SetActive(false);
+            EditorUtility.SetDirty(hud);
+        }
+
+        static void Caption(UnityEngine.UI.Button button, string text)
+        {
+            button.GetComponentInChildren<TMP_Text>().text = text;
+        }
+
+        static RectTransform LabelPlate(TMP_Text label, Sprite plate, Material material, Color fill)
+        {
+            var rect = label.rectTransform;
+            int sibling = rect.GetSiblingIndex();
+            var image = Image(label.name + "Panel", rect.parent, rect.anchorMin.x, rect.anchorMin.y, rect.anchorMax.x, rect.anchorMax.y, plate, fill);
+            StylePlate(image, plate, material, fill);
+            var panel = image.rectTransform;
+            panel.pivot = rect.pivot;
+            panel.offsetMin = rect.offsetMin;
+            panel.offsetMax = rect.offsetMax;
+            panel.SetSiblingIndex(sibling);
+            rect.SetParent(panel, false);
+            rect.anchorMin = new Vector2(.06f, .08f);
+            rect.anchorMax = new Vector2(.94f, .92f);
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            return panel;
+        }
+
+        static void StylePlate(UnityEngine.UI.Image image, Sprite plate, Material material, Color fill)
+        {
+            image.sprite = plate;
+            image.material = material;
+            image.color = fill;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 2f;
+            image.raycastTarget = false;
         }
 
         public static CatchHud CreateHud(TMP_FontAsset existingFont)
@@ -367,7 +489,7 @@ namespace CatchAR.Editor
             ConfigureScanProgress(hud);
             ConfigureSurfaceHud(hud);
             hud.effects = Rect("TouchEffects", safe, 0, 0, 1, 1);
-            hud.touchBurst = burst;
+            ConfigureFeedback(hud);
             play.gameObject.SetActive(false);
             placement.gameObject.SetActive(false);
             countdown.gameObject.SetActive(false);

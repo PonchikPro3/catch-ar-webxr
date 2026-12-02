@@ -18,8 +18,8 @@
 <body>
   <main id="unity-container">
     <canvas id="unity-canvas" tabindex="0" aria-label="Мини-игра Поймай объект"></canvas>
-    <div id="loading"><div class="loader"><h1>Поймай объект</h1><p id="load-label">Загружаем игру…</p><div class="track"><div id="progress"></div></div><p id="error" role="alert"></p></div></div>
-    <div id="exit-screen"><div class="loader"><h1>Игра завершена</h1><p>Теперь можно закрыть вкладку.</p></div></div>
+    <div id="loading"><div class="loader"><h1>Дурачки на подходе!</h1><p id="load-label">Загружаем игру…</p><div class="track"><div id="progress"></div></div><p id="error" role="alert"></p></div></div>
+    <div id="exit-screen"><div class="loader"><h1>На сегодня отлов окончен!</h1><p>Можно закрыть вкладку.</p></div></div>
   </main>
   <script>
     let unityInstance=null;
@@ -31,24 +31,24 @@
       window.close();
     };
     function fail(message){
-      document.querySelector('#load-label').textContent='Не удалось запустить игру';
+      document.querySelector('#load-label').textContent='Дурачки застряли. Обнови вкладку и попробуй снова.';
       const error=document.querySelector('#error');error.style.display='block';error.textContent=String(message);
       document.querySelector('#loading').style.display='flex';
     }
     const buildUrl='Build';
-    const assetVersion='?v=1.7.7';
+    const assetVersion='?v=1.7.8';
     const config={
       dataUrl:buildUrl+'/WebGL.data'+assetVersion,
       frameworkUrl:buildUrl+'/WebGL.framework.js'+assetVersion,
       codeUrl:buildUrl+'/WebGL.wasm'+assetVersion,
-      streamingAssetsUrl:'StreamingAssets',companyName:'AR Lab',productName:'Catch AR — Поймай объект',productVersion:'1.7.7',
+      streamingAssetsUrl:'StreamingAssets',companyName:'AR Lab',productName:'Catch AR — Поймай объект',productVersion:'1.7.8',
       showBanner:(message,type)=>{if(type==='error')fail(message)},
       autoSyncPersistentDataPath:true,
       devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5)
     };
     
     const script=document.createElement('script');script.src=buildUrl+'/WebGL.loader.js'+assetVersion;
-    script.onerror=()=>fail('Не удалось загрузить файлы игры. Обнови страницу.');
+    script.onerror=()=>fail('Файлы игры не загрузились. Проверь интернет.');
     script.onload=()=>createUnityInstance(canvas,config,progress=>{document.querySelector('#progress').style.width=(progress*100)+'%'}).then(instance=>{
       unityInstance=instance;document.querySelector('#loading').style.display='none';canvas.focus();
     }).catch(fail);
