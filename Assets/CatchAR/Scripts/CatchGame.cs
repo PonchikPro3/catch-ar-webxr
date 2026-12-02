@@ -50,13 +50,18 @@ namespace CatchAR
         public Camera ViewCamera => xrCamera.GetCamera(IsAR ? WebXRCamera.CameraID.LeftAR : WebXRCamera.CameraID.Main);
         readonly List<CatchTarget> targets = new List<CatchTarget>();
         readonly List<RaycastResult> uiHits = new List<RaycastResult>();
-        WebXRHitPoseData lastHit;
-        float hitTime, phaseTime, nextSpawn, lastCatch = -100;
+        Vector3 floorPoint;
+        float floorSampleHeight, floorStableSince, lastFloorSample, phaseTime, nextSpawn, lastCatch = -100;
         int spawned, lastActionFrame = -1;
         bool visible = true;
         float arRequestUntil;
-        bool GroundHitAvailable => lastHit != null && lastHit.available && Time.unscaledTime - hitTime < .5f &&
-            Vector3.Dot(lastHit.rotation * Vector3.up, Vector3.up) > .8f;
+        bool hasFloorSample;
+        const float FloorSampleTimeout = .25f;
+        const float FloorStabilityTime = .22f;
+        const float FloorHeightTolerance = .035f;
+        const float HorizontalNormal = .9848f; // 10 degrees from vertical.
+        bool GroundHitAvailable => hasFloorSample && Time.unscaledTime - lastFloorSample < FloorSampleTimeout &&
+            lastFloorSample - floorStableSince >= FloorStabilityTime;
 
         void OnEnable()
         {
@@ -97,7 +102,7 @@ namespace CatchAR
             {
                 bool found = GroundHitAvailable;
                 placementMarker.SetActive(found);
-                if (found) placementMarker.transform.SetPositionAndRotation(lastHit.position + Vector3.up * .012f, lastHit.rotation * Quaternion.Euler(90, 0, 0));
+                if (found) placementMarker.transform.SetPositionAndRotation(floorPoint + Vector3.up * .012f, Quaternion.Euler(90, 0, 0));
                 hud.SetPlacement(found, phaseTime > 5);
             }
             if (Phase == GamePhase.Countdown && phaseTime >= 3)
@@ -242,22 +247,20 @@ namespace CatchAR
             if (IsAR) return;
             scanner.End();
             xrCamera.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
-            GroundHeight = .13f;
+            GroundHeight = .125f;
             arena.SetPositionAndRotation(new Vector3(0, GroundHeight, 3), Quaternion.identity);
             BeginCountdown();
         }
 
         public void PlaceArena()
         {
-            if (Phase != GamePhase.Placing) return;
-            bool found = GroundHitAvailable;
-            if (!found && phaseTime < 5) return;
+            if (Phase != GamePhase.Placing || !GroundHitAvailable) return;
             var camera = ViewCamera.transform;
             Vector3 forward = Vector3.ProjectOnPlane(camera.forward, Vector3.up).normalized;
             if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
             // The reticle defines a fixed ground plane. Existing objects stay in
             // world space; new objects appear around the player's current position.
-            GroundHeight = found ? lastHit.position.y : camera.position.y - 1.5f;
+            GroundHeight = floorPoint.y;
             Vector3 center = new Vector3(camera.position.x, GroundHeight, camera.position.z);
             arena.SetPositionAndRotation(center, Quaternion.LookRotation(forward, Vector3.up));
             placementMarker.SetActive(false);
@@ -430,7 +433,7 @@ namespace CatchAR
             {
                 if (SelectedMode == CatchMode.SurfaceScanDebug) { BeginRoomScan(); return; }
                 Phase = GamePhase.Placing;
-                lastHit = null;
+                hasFloorSample = false;
                 WebXRManager.Instance.StartViewerHitTest();
             }
             else
@@ -440,7 +443,33 @@ namespace CatchAR
             }
         }
 
-        void HitUpdated(WebXRHitPoseData data) { lastHit = data; hitTime = Time.unscaledTime; }
+        void HitUpdated(WebXRHitPoseData data)
+        {
+            if (Phase != GamePhase.Placing) return;
+            if (!data.available)
+            {
+                hasFloorSample = false;
+                return;
+            }
+            var origin = xrCamera.transform.parent;
+            Vector3 point = origin.TransformPoint(data.position);
+            Vector3 normal = origin.TransformDirection(data.rotation * Vector3.up);
+            if (normal.y < HorizontalNormal || point.y >= ViewCamera.transform.position.y)
+            {
+                hasFloorSample = false;
+                return;
+            }
+            float now = Time.unscaledTime;
+            if (!hasFloorSample || now - lastFloorSample >= FloorSampleTimeout ||
+                Mathf.Abs(point.y - floorSampleHeight) > FloorHeightTolerance)
+            {
+                floorStableSince = now;
+                floorSampleHeight = point.y;
+            }
+            floorPoint = point;
+            lastFloorSample = now;
+            hasFloorSample = true;
+        }
         void VisibilityChanged(WebXRVisibilityState state) { visible = state == WebXRVisibilityState.VISIBLE; }
     }
 }

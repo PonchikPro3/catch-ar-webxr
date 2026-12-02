@@ -128,11 +128,12 @@ namespace CatchAR
             scanPauseButton.interactable = !scan.IsComplete && (scan.IsPaused || (scan.Count > 0 && scan.IsTracking));
         }
 
-        public void SetPlacement(bool found, bool fallbackAvailable)
+        public void SetPlacement(bool found, bool takingLong)
         {
-            placementText.text = found ? "Пол на месте!\nЖми «Сюда!» — начнётся отлов." : fallbackAvailable
-                ? "Пол прячется.\n«Сюда!» отметит точку на 1,5 м ниже телефона." : "Дурачкам нужна посадка.\nНаведи камеру на пол и медленно подвигай телефоном.";
-            placeButton.interactable = found || fallbackAvailable;
+            placementText.text = found ? "Метка на полу?\nЖми «Сюда!» — начнётся отлов." : takingLong
+                ? "Пол прячется.\nНаведи камеру на освещённый участок пола с заметным рисунком."
+                : "Дурачкам нужна посадка.\nНаведи камеру на пол и медленно подвигай телефоном.";
+            placeButton.interactable = found;
         }
 
         public void ShowMenuNotice(string text)

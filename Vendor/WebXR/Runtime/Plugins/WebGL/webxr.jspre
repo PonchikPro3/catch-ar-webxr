@@ -661,9 +661,6 @@ void main()
             this.viewerHitTestSource = null;
           } else {
             var thisXRMananger = this;
-            this.xrSession.requestReferenceSpace('local').then(function (refSpace) {
-              thisXRMananger.xrSession.localRefSpace = refSpace;
-            });
             this.xrSession.requestReferenceSpace('viewer').then(function (refSpace) {
               thisXRMananger.viewerSpace = refSpace;
               thisXRMananger.xrSession.requestHitTestSource({space: thisXRMananger.viewerSpace}).then(function (hitTestSource) {
@@ -1142,12 +1139,12 @@ void main()
         if (session.isAR && this.viewerHitTestSource) {
           Module.HEAPF32[xrData.viewerHitTestPose.frameIndex] = xrData.frameNumber; // XRHitPoseData.frame
           var viewerHitTestResults = frame.getHitTestResults(this.viewerHitTestSource);
-          if (viewerHitTestResults.length > 0) {
-            var hitTestPose = viewerHitTestResults[0].getPose(session.localRefSpace);
+          // Use the same reference space as the camera pose above.
+          var hitTestPose = viewerHitTestResults.length > 0 ? viewerHitTestResults[0].getPose(session.refSpace) : null;
+          if (hitTestPose) {
             Module.HEAPF32[xrData.viewerHitTestPose.availableIndex] = 1; // XRHitPoseData.available
             Module.HEAPF32[xrData.viewerHitTestPose.positionIndices[0]] = hitTestPose.transform.position.x; // XRHitPoseData.position[0]
-            var hitTestPoseBase = viewerHitTestResults[0].getPose(session.refSpace); // Ugly hack for y position on Samsung Internet
-            Module.HEAPF32[xrData.viewerHitTestPose.positionIndices[1]] = hitTestPose.transform.position.y + Math.abs(hitTestPose.transform.position.y - hitTestPoseBase.transform.position.y); // XRHitPoseData.position[1]
+            Module.HEAPF32[xrData.viewerHitTestPose.positionIndices[1]] = hitTestPose.transform.position.y; // XRHitPoseData.position[1]
             Module.HEAPF32[xrData.viewerHitTestPose.positionIndices[2]] = -hitTestPose.transform.position.z; // XRHitPoseData.position[2]
             Module.HEAPF32[xrData.viewerHitTestPose.rotationIndices[0]] = -hitTestPose.transform.orientation.x; // XRHitPoseData.rotation[0]
             Module.HEAPF32[xrData.viewerHitTestPose.rotationIndices[1]] = -hitTestPose.transform.orientation.y; // XRHitPoseData.rotation[1]
