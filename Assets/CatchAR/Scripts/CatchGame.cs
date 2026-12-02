@@ -38,6 +38,10 @@ namespace CatchAR
         public int Combo { get; private set; }
         public float Remaining { get; private set; }
         public int Best { get; private set; }
+        public int BestSurfaceTime { get; private set; }
+        public bool NewRecord { get; private set; }
+        const string BestScoreKey = "CatchAR.Best";
+        const string BestSurfaceTimeKey = "CatchAR.BestSurfaceHundredths";
         public const int SurfaceCatchGoal = 10;
         public bool IsSurfaceMode => SelectedMode == CatchMode.SurfaceScanDebug;
         public float Elapsed { get; private set; }
@@ -81,7 +85,7 @@ namespace CatchAR
 
         void Start()
         {
-            Best = PlayerPrefs.GetInt("CatchAR.Best", 0);
+            LoadRecords();
             Phase = GamePhase.ModeSelection;
             placementMarker.SetActive(false);
             hud.Bind(this);
@@ -321,6 +325,7 @@ namespace CatchAR
         {
             ClearTargets();
             Score = Caught = Missed = Combo = spawned = 0;
+            NewRecord = false;
             Remaining = roundDuration;
             Elapsed = 0;
             if (IsSurfaceMode) scanner.HideGeometry();
@@ -412,16 +417,37 @@ namespace CatchAR
 
         void EndRound()
         {
+            SaveRoundRecord();
             Phase = GamePhase.Result;
             sounds?.Finish();
             phaseTime = 0;
             ClearTargets();
-            if (!IsSurfaceMode && Score > Best)
+        }
+
+        void LoadRecords()
+        {
+            Best = Mathf.Max(0, PlayerPrefs.GetInt(BestScoreKey));
+            BestSurfaceTime = Mathf.Max(0, PlayerPrefs.GetInt(BestSurfaceTimeKey));
+        }
+
+        void SaveRoundRecord()
+        {
+            NewRecord = false;
+            if (IsSurfaceMode)
             {
-                Best = Score;
-                PlayerPrefs.SetInt("CatchAR.Best", Best);
-                PlayerPrefs.Save();
+                int time = CatchHud.ElapsedHundredths(Elapsed);
+                if (Caught < SurfaceCatchGoal || time == 0 || (BestSurfaceTime > 0 && time >= BestSurfaceTime)) return;
+                BestSurfaceTime = time;
+                PlayerPrefs.SetInt(BestSurfaceTimeKey, time);
             }
+            else
+            {
+                if (Score <= Best) return;
+                Best = Score;
+                PlayerPrefs.SetInt(BestScoreKey, Best);
+            }
+            NewRecord = true;
+            PlayerPrefs.Save();
         }
 
         void ClearTargets()

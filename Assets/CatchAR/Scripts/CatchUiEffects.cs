@@ -60,6 +60,19 @@ namespace CatchAR
             Sprinkle(top + Vector2.right * side, 16, 23, 280, 1.25f, true);
         }
 
+        public void Record(RectTransform badge)
+        {
+            Vector2 center = LocalPoint(RectTransformUtility.WorldToScreenPoint(null, badge.position));
+            float edge = badge.rect.width * .46f;
+            for (int direction = -1; direction <= 1; direction += 2)
+            {
+                var point = center + new Vector2(edge * direction, 0);
+                Sticker(confetti[2], point, new Vector2(102 * direction, 67), 76, .93f, WarmPalette.Cream, direction * 105);
+                Sticker(confetti[2], point, new Vector2(82 * direction, -47), 43, .76f, WarmPalette.Orange, direction * 72);
+                Sprinkle(point, 11, 24, 136, .9f, false);
+            }
+        }
+
         void Sprinkle(Vector2 point, int count, float size, float spread, float lifetime, bool shower)
         {
             for (int i = 0; i < count; i++)

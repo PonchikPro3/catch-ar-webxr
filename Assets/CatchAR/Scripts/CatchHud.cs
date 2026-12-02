@@ -9,10 +9,10 @@ namespace CatchAR
     {
         public GameObject playHud, result, placement, countdown;
         public TMP_Text score, countdownText, resultScore, placementText, menuNotice;
-        public TMP_Text elapsedText, resultHeading;
+        public TMP_Text elapsedText, resultHeading, resultRecord;
         public UnityEngine.UI.Slider timeSlider;
         public Graphic timerFill;
-        public Image countdownRays;
+        public Image countdownRays, recordPlate;
         public RectTransform timerRow, clockIcon, scoreRect, safeArea, resultStack, placementStack, effects;
         public UnityEngine.UI.Button replayButton, menuButton, placeButton;
         public CatchUiEffects feedback;
@@ -25,7 +25,7 @@ namespace CatchAR
         CatchGame game;
         int previousScore = -1, lastSecond = -1, countdownValue = -1;
         float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil, resultAge;
-        bool resultWasVisible;
+        bool resultWasVisible, recordBurstPlayed;
 
         public void Bind(CatchGame owner)
         {
@@ -90,8 +90,6 @@ namespace CatchAR
             timerRow.localScale = Vector3.one * (1 + (urgent ? .018f * Mathf.Sin(Time.unscaledTime * 12) : .006f * tick));
             timerFill.color = urgent ? Color.Lerp(WarmPalette.Red, WarmPalette.Orange, .5f + .5f * Mathf.Sin(Time.unscaledTime * 8))
                 : Color.Lerp(WarmPalette.Orange, WarmPalette.Peach, ratio);
-            resultHeading.text = surface ? "Все 10 в кармане!\nТвоё время" : "Всё, отлов окончен!\nОчки за раунд";
-            resultScore.text = surface ? FormatElapsed(game.Elapsed) : game.Score.ToString();
             var notice = noticePlate != null ? noticePlate : menuNotice.gameObject;
             notice.SetActive(Time.unscaledTime < noticeUntil);
             if (showResult)
@@ -99,15 +97,49 @@ namespace CatchAR
                 if (!resultWasVisible)
                 {
                     resultAge = 0;
+                    recordBurstPlayed = false;
+                    resultHeading.text = surface ? "Все 10 в кармане!\nТвоё время" : "Всё, отлов окончен!\nОчки за раунд";
+                    resultScore.text = surface ? FormatElapsed(game.Elapsed) : game.Score.ToString();
+                    ShowRecord(surface);
                     feedback?.Finish(resultStack, surface || game.Caught > 0);
                 }
                 resultAge += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(resultAge / .45f) - 1;
                 float overshoot = 1 + 2.7f * t * t * t + 1.7f * t * t;
                 resultStack.localScale = Vector3.one * Mathf.LerpUnclamped(.72f, 1, overshoot);
+                if (game.NewRecord && recordPlate != null) AnimateRecord();
             }
             else resultStack.localScale = Vector3.one;
             resultWasVisible = showResult;
+        }
+
+        void ShowRecord(bool surface)
+        {
+            if (recordPlate == null) return;
+            int best = surface ? game.BestSurfaceTime : game.Best;
+            string value = best == 0 ? "—" : surface ? FormatHundredths(best) : best.ToString();
+            resultRecord.text = (game.NewRecord ? "НОВЫЙ РЕКОРД!  " : "Рекорд: ") + value;
+            resultRecord.color = game.NewRecord ? WarmPalette.Ink : WarmPalette.Cream;
+            recordPlate.color = game.NewRecord ? WarmPalette.Peach : WarmPalette.Ink;
+            recordPlate.rectTransform.localScale = Vector3.one;
+            recordPlate.rectTransform.localRotation = Quaternion.identity;
+        }
+
+        void AnimateRecord()
+        {
+            const float delay = .24f;
+            float age = Mathf.Max(0, resultAge - delay);
+            if (!recordBurstPlayed && resultAge >= delay)
+            {
+                recordBurstPlayed = true;
+                feedback?.Record(recordPlate.rectTransform);
+            }
+
+            float t = Mathf.Clamp01(age / .55f) - 1;
+            float spring = 1 + 3.2f * t * t * t + 2.2f * t * t;
+            recordPlate.rectTransform.localScale = Vector3.one * Mathf.LerpUnclamped(.74f, 1f, spring);
+            recordPlate.rectTransform.localRotation = Quaternion.Euler(0, 0, -6f * Mathf.Sin(age * 19) * Mathf.Exp(-age * 6));
+            recordPlate.color = Color.Lerp(WarmPalette.Peach, WarmPalette.Cream, Mathf.Sin(Mathf.Clamp01(age / .8f) * Mathf.PI));
         }
 
         void RefreshCountdown(float phaseTime, bool playing)
@@ -147,11 +179,10 @@ namespace CatchAR
             countdownRays.color = accent;
         }
 
-        public static string FormatElapsed(float seconds)
-        {
-            int hundredths = Mathf.FloorToInt(Mathf.Max(0, seconds) * 100);
-            return (hundredths / 6000).ToString("00") + ":" + (hundredths / 100 % 60).ToString("00") + "." + (hundredths % 100).ToString("00");
-        }
+        public static int ElapsedHundredths(float seconds) => Mathf.FloorToInt(Mathf.Max(0, seconds) * 100);
+        public static string FormatElapsed(float seconds) => FormatHundredths(ElapsedHundredths(seconds));
+        static string FormatHundredths(int time) =>
+            (time / 6000).ToString("00") + ":" + (time / 100 % 60).ToString("00") + "." + (time % 100).ToString("00");
 
         void LateUpdate()
         {

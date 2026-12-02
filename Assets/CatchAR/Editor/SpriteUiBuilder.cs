@@ -250,6 +250,7 @@ namespace CatchAR.Editor
             {
                 ConfigureElapsedPlate(hud);
                 ConfigureCountdown(hud);
+                ConfigureRecord(hud);
                 return;
             }
             const string sheet = "Assets/Effects and UI.png";
@@ -314,10 +315,29 @@ namespace CatchAR.Editor
             hud.resultScore.rectTransform.anchorMax = new Vector2(.945f, .83f);
             Caption(hud.replayButton, "Ещё заход!");
             Caption(hud.menuButton, "К режимам");
+            ConfigureRecord(hud);
 
             hud.noticePlate = LabelPlate(hud.menuNotice, plate, material, WarmPalette.Ink).gameObject;
             hud.menuNotice.gameObject.SetActive(true);
             hud.noticePlate.SetActive(false);
+            EditorUtility.SetDirty(hud);
+        }
+
+        static void ConfigureRecord(CatchHud hud)
+        {
+            if (hud.recordPlate != null) return;
+            var plate = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "/ComicPanel.asset");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(Art + "/PaletteButtons.mat");
+            hud.recordPlate = Image("PersonalRecordPanel", hud.resultStack, .065f, .488f, .935f, .606f, plate, WarmPalette.Ink);
+            StylePlate(hud.recordPlate, plate, material, WarmPalette.Ink);
+            font = hud.resultScore.font;
+            hud.resultRecord = Label("PersonalRecord", hud.recordPlate.transform, "Рекорд: —", .045f, .08f, .955f, .92f, 42, WarmPalette.Cream);
+            hud.resultRecord.textWrappingMode = TextWrappingModes.NoWrap;
+            var replay = (RectTransform)hud.replayButton.transform;
+            replay.anchorMin = new Vector2(0, .242f);
+            replay.anchorMax = new Vector2(1, .461f);
+            var menu = (RectTransform)hud.menuButton.transform;
+            menu.anchorMax = new Vector2(1, .217f);
             EditorUtility.SetDirty(hud);
         }
 
