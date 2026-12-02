@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace CatchAR
@@ -28,14 +29,23 @@ namespace CatchAR
         public void Bind(CatchGame owner)
         {
             game = owner;
-            fallingModeButton.onClick.AddListener(game.SelectFallingMode);
-            scanModeButton.onClick.AddListener(game.SelectRoomScanMode);
-            scanPauseButton.onClick.AddListener(game.scanner.TogglePause);
-            scanResetButton.onClick.AddListener(game.scanner.ResetScan);
-            scanBackButton.onClick.AddListener(game.ReturnToMenu);
-            replayButton.onClick.AddListener(game.Restart);
-            menuButton.onClick.AddListener(game.ReturnToMenu);
-            placeButton.onClick.AddListener(game.PlaceArena);
+            BindButton(fallingModeButton, game.SelectFallingMode);
+            BindButton(scanModeButton, game.SelectRoomScanMode);
+            BindButton(scanPauseButton, game.scanner.TogglePause);
+            BindButton(scanResetButton, game.scanner.ResetScan);
+            BindButton(scanBackButton, game.ReturnToMenu);
+            BindButton(replayButton, game.Restart);
+            BindButton(menuButton, game.ReturnToMenu);
+            BindButton(placeButton, game.PlaceArena);
+        }
+
+        void BindButton(Button button, UnityAction action)
+        {
+            button.onClick.AddListener(() =>
+            {
+                game.sounds?.Button();
+                action();
+            });
         }
 
         public void Refresh(float phaseTime)

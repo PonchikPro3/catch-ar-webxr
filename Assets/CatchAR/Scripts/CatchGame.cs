@@ -21,8 +21,7 @@ namespace CatchAR
         public Transform arena;
         public GameObject placementMarker;
         public GameObject demoEnvironment;
-        public AudioSource audioSource;
-        public AudioClip catchSound;
+        public CatchAudio sounds;
         [Header("Round")]
         [Min(5)] public float roundDuration = 60;
         [Min(1)] public int maxTargets = 5;
@@ -52,7 +51,7 @@ namespace CatchAR
         readonly List<RaycastResult> uiHits = new List<RaycastResult>();
         Vector3 floorPoint;
         float floorSampleHeight, floorStableSince, lastFloorSample, phaseTime, nextSpawn, lastCatch = -100;
-        int spawned, lastActionFrame = -1;
+        int spawned, lastActionFrame = -1, lastCountdownSecond;
         bool visible = true;
         float arRequestUntil;
         bool hasFloorSample;
@@ -110,6 +109,16 @@ namespace CatchAR
                 Phase = GamePhase.Playing;
                 phaseTime = 0;
                 nextSpawn = 0;
+                sounds?.StartRound();
+            }
+            else if (Phase == GamePhase.Countdown)
+            {
+                int second = 3 - Mathf.FloorToInt(phaseTime);
+                if (second != lastCountdownSecond)
+                {
+                    lastCountdownSecond = second;
+                    sounds?.Countdown();
+                }
             }
             if (Phase == GamePhase.Scanning && scanner.IsComplete) BeginCountdown();
             if (Phase == GamePhase.Playing)
@@ -126,7 +135,10 @@ namespace CatchAR
                 }
                 else
                 {
+                    int previousSecond = Mathf.CeilToInt(Remaining);
                     Remaining = Mathf.Max(0, Remaining - Time.deltaTime);
+                    int second = Mathf.CeilToInt(Remaining);
+                    if (second > 0 && second != previousSecond) sounds?.Tick(second <= 10);
                     if (Remaining <= 0) EndRound();
                     else if (Time.time >= nextSpawn && targets.Count < maxTargets)
                     {
@@ -314,6 +326,7 @@ namespace CatchAR
             if (IsSurfaceMode) scanner.HideGeometry();
             lastCatch = -100;
             Phase = GamePhase.Countdown;
+            lastCountdownSecond = 0;
             phaseTime = 0;
         }
 
@@ -367,11 +380,7 @@ namespace CatchAR
             Vector3 projected = ViewCamera.WorldToScreenPoint(target.VisualBounds.center);
             bool special = IsSurfaceMode ? Caught == 5 || Caught == SurfaceCatchGoal : target.IsGold || Combo >= 3;
             hud.ShowCatchEffect(screenPoint ?? (projected.z > 0 ? (Vector2?)projected : null), IsSurfaceMode ? 1 : points, special);
-            if (audioSource != null && catchSound != null)
-            {
-                audioSource.pitch = 1 + Combo * .08f;
-                audioSource.PlayOneShot(catchSound, .25f);
-            }
+            sounds?.Catch(special);
             if (IsSurfaceMode && Caught >= SurfaceCatchGoal) EndRound();
         }
 
@@ -404,6 +413,7 @@ namespace CatchAR
         void EndRound()
         {
             Phase = GamePhase.Result;
+            sounds?.Finish(IsSurfaceMode);
             phaseTime = 0;
             ClearTargets();
             if (!IsSurfaceMode && Score > Best)

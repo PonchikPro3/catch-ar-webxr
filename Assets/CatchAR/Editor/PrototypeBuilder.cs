@@ -195,9 +195,7 @@ namespace CatchAR.Editor
             game.placementMarker = CreateRing("Surface placement reticle", null, .18f, .014f, mint);
             game.placementMarker.transform.rotation = Quaternion.Euler(90, 0, 0);
             game.placementMarker.SetActive(false);
-            game.audioSource = game.gameObject.AddComponent<AudioSource>();
-            game.audioSource.playOnAwake = false;
-            game.catchSound = CreateSound();
+            ConfigureAudio(game);
             game.hud = CreateHud();
             SpriteUiBuilder.ConfigureScanner(game);
             ConfigureGuidance(game);
@@ -212,7 +210,7 @@ namespace CatchAR.Editor
         {
             PlayerSettings.companyName = "AR Lab";
             PlayerSettings.productName = "Catch AR — Поймай объект";
-            PlayerSettings.bundleVersion = "1.7.9";
+            PlayerSettings.bundleVersion = "1.8.0";
             PlayerSettings.colorSpace = ColorSpace.Linear;
             PlayerSettings.runInBackground = true;
             PlayerSettings.defaultWebScreenWidth = 1280;
@@ -395,25 +393,32 @@ namespace CatchAR.Editor
             return go;
         }
 
-        static AudioClip CreateSound()
+        public static void ConfigureAudio(CatchGame game)
         {
-            const string path = "Assets/CatchAR/Art/Catch.wav";
-            using (var writer = new BinaryWriter(File.Create(path)))
-            {
-                int count = 4410;
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); writer.Write(36 + count * 2);
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt ")); writer.Write(16);
-                writer.Write((short)1); writer.Write((short)1); writer.Write(44100); writer.Write(88200);
-                writer.Write((short)2); writer.Write((short)16);
-                writer.Write(System.Text.Encoding.ASCII.GetBytes("data")); writer.Write(count * 2);
-                for (int i = 0; i < count; i++)
-                {
-                    float t = (float)i / 44100;
-                    writer.Write((short)(Mathf.Sin(t * 2 * Mathf.PI * (750 + 2000 * t)) * Mathf.Pow(1 - (float)i / count, 2) * 12000));
-                }
-            }
-            AssetDatabase.ImportAsset(path);
-            return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            var sounds = game.GetComponent<CatchAudio>();
+            if (sounds == null) sounds = game.gameObject.AddComponent<CatchAudio>();
+            var source = game.GetComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0;
+            sounds.buttons = new[] { Sound("click_002"), Sound("click_004") };
+            sounds.catches = new[] { Sound("pluck_001"), Sound("pluck_002"), Sound("drop_001"), Sound("drop_002"), Sound("drop_003") };
+            sounds.bonuses = new[] { Sound("jingles_PIZZA04"), Sound("jingles_PIZZA16") };
+            sounds.tick = Sound("tick_001");
+            sounds.urgentTick = Sound("tick_004");
+            sounds.countdown = Sound("select_008");
+            sounds.start = Sound("confirmation_001");
+            sounds.timeUp = Sound("jingles_NES07");
+            sounds.allCaught = Sound("jingles_NES13");
+            game.sounds = sounds;
+            EditorUtility.SetDirty(source);
+            EditorUtility.SetDirty(sounds);
+            EditorUtility.SetDirty(game);
+        }
+
+        static AudioClip Sound(string name)
+        {
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/CatchAR/Audio/Kenney/" + name + ".ogg");
+            return clip != null ? clip : throw new FileNotFoundException("Missing Kenney audio clip " + name);
         }
 
         static CatchHud CreateHud()
