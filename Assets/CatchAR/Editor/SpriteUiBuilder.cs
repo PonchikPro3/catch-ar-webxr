@@ -12,6 +12,9 @@ namespace CatchAR.Editor
     public static class SpriteUiBuilder
     {
         const string Art = "Assets/CatchAR/Art/UI";
+        const string LogoPath = "Assets/Logo.png";
+        const string FallingModeName = "Поймай дурачков";
+        const string ScanModeName = "10 негодников";
         static TMP_FontAsset font;
         static Sprite frame, clock, upperButton, lowerButton, burst;
         static Material hudType, buttonMaterial;
@@ -19,26 +22,60 @@ namespace CatchAR.Editor
         public static void ConfigureModeMenu(CatchHud hud)
         {
             var stack = hud.modeStack;
-            SetButtonAnchors(hud.fallingModeButton, .53f, 1);
-            SetButtonAnchors(hud.scanModeButton, 0, .47f);
-            stack.sizeDelta = new Vector2(660, 540);
+            var menu = hud.modes.GetComponent<UnityEngine.UI.Image>();
+            menu.color = WarmPalette.Ink;
+            var bounds = hud.modes.transform.Find("MenuBounds");
+            if (bounds == null)
+                bounds = Rect("MenuBounds", hud.modes.transform, .08f, .05f, .92f, .95f);
+            stack.SetParent(bounds, false);
+            var fitter = stack.GetComponent<UnityEngine.UI.AspectRatioFitter>();
+            if (fitter == null) fitter = stack.gameObject.AddComponent<UnityEngine.UI.AspectRatioFitter>();
+            fitter.aspectMode = UnityEngine.UI.AspectRatioFitter.AspectMode.FitInParent;
+            fitter.aspectRatio = .8f;
+
+            var logo = stack.Find("Logo")?.GetComponent<UnityEngine.UI.Image>();
+            if (logo == null)
+                logo = Image("Logo", stack, .06f, .54f, .94f, 1f, LoadLogo(), Color.white);
+            logo.preserveAspect = true;
+
+            ConfigureModeButton(hud.fallingModeButton, FallingModeName, .32f, .51f);
+            ConfigureModeButton(hud.scanModeButton, ScanModeName, .10f, .29f);
             var notice = hud.menuNotice.rectTransform;
             notice.SetParent(stack, false);
-            notice.anchorMin = new Vector2(0, 0);
-            notice.anchorMax = new Vector2(1, 0);
-            notice.offsetMin = new Vector2(0, -104);
-            notice.offsetMax = new Vector2(0, -16);
+            notice.anchorMin = Vector2.zero;
+            notice.anchorMax = new Vector2(1, .10f);
+            notice.offsetMin = notice.offsetMax = Vector2.zero;
+            hud.menuNotice.color = WarmPalette.Cream;
             notice.gameObject.SetActive(false);
             hud.modes.SetActive(true);
             EditorUtility.SetDirty(hud);
         }
 
-        static void SetButtonAnchors(UnityEngine.UI.Button button, float bottom, float top)
+        static Sprite LoadLogo()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(LogoPath);
+            if (importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.alphaIsTransparency = true;
+                importer.mipmapEnabled = false;
+                importer.maxTextureSize = 1024;
+                importer.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+        }
+
+        static void ConfigureModeButton(UnityEngine.UI.Button button, string name, float bottom, float top)
         {
             var rect = (RectTransform)button.transform;
             rect.anchorMin = new Vector2(0, bottom);
             rect.anchorMax = new Vector2(1, top);
             rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var caption = button.GetComponentInChildren<TMP_Text>();
+            caption.text = name;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
+            caption.fontSizeMin = 28;
         }
 
         public static void ConfigureSurfaceHud(CatchHud hud)
@@ -244,8 +281,8 @@ namespace CatchAR.Editor
             var modes = Image("ModeSelection", safe, 0, 0, 1, 1, null, WarmPalette.Cream);
             hud.modes = modes.gameObject;
             hud.modeStack = Center("ModeButtons", modes.transform, 660, 540);
-            hud.fallingModeButton = Button("FallingMode", hud.modeStack, "Падающие", 0, .53f, 1, 1, upperButton, WarmPalette.Red, WarmPalette.Cream);
-            hud.scanModeButton = Button("ScanMode", hud.modeStack, "Скан комнаты", 0, 0, 1, .47f, lowerButton, WarmPalette.Red, WarmPalette.Cream);
+            hud.fallingModeButton = Button("FallingMode", hud.modeStack, FallingModeName, 0, .32f, 1, .51f, upperButton, WarmPalette.Red, WarmPalette.Cream);
+            hud.scanModeButton = Button("ScanMode", hud.modeStack, ScanModeName, 0, .10f, 1, .29f, lowerButton, WarmPalette.Red, WarmPalette.Cream);
             hud.menuNotice = Label("ARNotice", hud.modeStack, "", 0, 0, 1, 0, 27, WarmPalette.Ink);
             ConfigureModeMenu(hud);
 
