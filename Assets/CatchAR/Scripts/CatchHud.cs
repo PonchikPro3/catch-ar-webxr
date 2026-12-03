@@ -210,7 +210,7 @@ namespace CatchAR
         {
             var scan = game.scanner;
             if (scanProgress != null) scanProgress.SetValueWithoutNotify(scan.Progress);
-            scanStatus.text = "Ищем укрытия!\nМедленно наведи камеру на пол и столы.";
+            scanStatus.text = "Сканирование игровой области\nМедленно наведи камеру на пол и столы.";
             scanPauseCaption.text = scan.IsComplete ? "Готово!" : scan.IsPaused ? "Продолжить" : "Пауза";
             scanPauseButton.interactable = !scan.IsComplete && (scan.IsPaused || (scan.Count > 0 && scan.IsTracking));
         }
@@ -218,7 +218,7 @@ namespace CatchAR
         public void SetPlacement(bool found, bool takingLong)
         {
             placementText.text = found ? "Метка на полу?\nЖми «Сюда!» — начнётся отлов." : takingLong
-                ? "Пол прячется.\nНаведи камеру на освещённый участок пола с заметным рисунком."
+                ? "Пол не видно\nНаведи камеру на освещённый участок пола с заметным рисунком."
                 : "Дурачкам нужна посадка.\nНаведи камеру на пол и медленно подвигай телефоном.";
             placeButton.interactable = found;
         }
