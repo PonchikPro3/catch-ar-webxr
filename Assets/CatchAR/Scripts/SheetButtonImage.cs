@@ -9,7 +9,11 @@ namespace CatchAR
         public Vector2[] outline;
         protected override void OnPopulateMesh(VertexHelper vh)
         {
-            if (sprite == null || outline == null || outline.Length != 4) { base.OnPopulateMesh(vh); return; }
+            if (type != Type.Simple || sprite == null || outline == null || outline.Length != 4)
+            {
+                base.OnPopulateMesh(vh);
+                return;
+            }
             vh.Clear();
             Rect r = rectTransform.rect, source = sprite.rect;
             foreach (Vector2 p in outline)

@@ -251,6 +251,7 @@ namespace CatchAR.Editor
                 ConfigureElapsedPlate(hud);
                 ConfigureCountdown(hud);
                 ConfigureRecord(hud);
+                ConfigureSurfaceButtons(hud);
                 return;
             }
             const string sheet = "Assets/Effects and UI.png";
@@ -301,8 +302,7 @@ namespace CatchAR.Editor
             hud.scanStatus.rectTransform.anchorMax = new Vector2(1, .52f);
             hud.scanStatus.color = WarmPalette.Ink;
             LabelPlate(hud.scanStatus, plate, material, WarmPalette.Cream);
-            Caption(hud.scanResetButton, "Пересканировать");
-            Caption(hud.scanBackButton, "К выбору");
+            ConfigureSurfaceButtons(hud);
 
             var resultPlate = Image("ResultPanel", hud.resultStack, 0, .62f, 1, 1, plate, WarmPalette.Ink);
             resultPlate.transform.SetAsFirstSibling();
@@ -321,6 +321,30 @@ namespace CatchAR.Editor
             hud.menuNotice.gameObject.SetActive(true);
             hud.noticePlate.SetActive(false);
             EditorUtility.SetDirty(hud);
+        }
+
+        public static void ConfigureSurfaceButtons(CatchHud hud)
+        {
+            var plate = AssetDatabase.LoadAssetAtPath<Sprite>(Art + "/ComicPanel.asset");
+            hud.surfaceButtonPanel = plate;
+            ConfigureScanButton(hud.scanPauseButton, plate, "Пауза");
+            ConfigureScanButton(hud.scanResetButton, plate, "Заново");
+            ConfigureScanButton(hud.scanBackButton, plate, "В меню");
+            hud.replayButton.image.pixelsPerUnitMultiplier = 2f;
+            hud.menuButton.image.pixelsPerUnitMultiplier = 2f;
+        }
+
+        static void ConfigureScanButton(UnityEngine.UI.Button button, Sprite plate, string title)
+        {
+            var image = button.image;
+            image.sprite = plate;
+            image.type = UnityEngine.UI.Image.Type.Sliced;
+            image.pixelsPerUnitMultiplier = 2f;
+            var caption = button.GetComponentInChildren<TMP_Text>(true);
+            caption.text = title;
+            caption.textWrappingMode = TextWrappingModes.NoWrap;
+            caption.fontSizeMin = 18;
+            caption.fontSizeMax = 48;
         }
 
         static void ConfigureRecord(CatchHud hud)

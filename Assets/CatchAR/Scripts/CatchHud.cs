@@ -22,7 +22,9 @@ namespace CatchAR
         public TMP_Text scanStatus, scanCounts, scanSource, scanPauseCaption;
         public UnityEngine.UI.Slider scanProgress;
         public UnityEngine.UI.Button fallingModeButton, scanModeButton, scanPauseButton, scanResetButton, scanBackButton;
+        public Sprite surfaceButtonPanel;
         CatchGame game;
+        ResultButton replayStyle, menuStyle;
         int previousScore = -1, lastSecond = -1, countdownValue = -1;
         float shownScore, scoreFrom, scoreAge = 1, tickAge = 1, noticeUntil, resultAge;
         bool resultWasVisible, recordBurstPlayed;
@@ -30,6 +32,8 @@ namespace CatchAR
         public void Bind(CatchGame owner)
         {
             game = owner;
+            replayStyle = new ResultButton(replayButton);
+            menuStyle = new ResultButton(menuButton);
             BindButton(fallingModeButton, game.SelectFallingMode);
             BindButton(scanModeButton, game.SelectRoomScanMode);
             BindButton(scanPauseButton, game.scanner.TogglePause);
@@ -98,6 +102,12 @@ namespace CatchAR
                 {
                     resultAge = 0;
                     recordBurstPlayed = false;
+                    if (surfaceButtonPanel != null)
+                    {
+                        var panel = surface ? surfaceButtonPanel : null;
+                        replayStyle.Apply(panel, "Ещё раз");
+                        menuStyle.Apply(panel, "В меню");
+                    }
                     resultHeading.text = surface ? "Все 10 в кармане!\nТвоё время" : "Всё, отлов окончен!\nОчки за раунд";
                     resultScore.text = surface ? FormatElapsed(game.Elapsed) : game.Score.ToString();
                     ShowRecord(surface);
@@ -201,7 +211,7 @@ namespace CatchAR
             var scan = game.scanner;
             if (scanProgress != null) scanProgress.SetValueWithoutNotify(scan.Progress);
             scanStatus.text = "Ищем укрытия!\nМедленно наведи камеру на пол и столы.";
-            scanPauseCaption.text = scan.IsComplete ? "Укрытия найдены!" : scan.IsPaused ? "Сканировать дальше" : "Пауза скана";
+            scanPauseCaption.text = scan.IsComplete ? "Готово!" : scan.IsPaused ? "Продолжить" : "Пауза";
             scanPauseButton.interactable = !scan.IsComplete && (scan.IsPaused || (scan.Count > 0 && scan.IsTracking));
         }
 
@@ -230,6 +240,33 @@ namespace CatchAR
             if (feedback == null) return;
             if (screenPoint.HasValue) feedback.Catch(screenPoint.Value, points, special);
             feedback.Score(scoreRect, special);
+        }
+
+        readonly struct ResultButton
+        {
+            readonly Image image;
+            readonly TMP_Text caption;
+            readonly string originalLabel;
+            readonly float originalMinimum;
+            readonly TextWrappingModes originalWrapping;
+
+            public ResultButton(Button button)
+            {
+                image = button.image;
+                caption = button.GetComponentInChildren<TMP_Text>(true);
+                originalLabel = caption.text;
+                originalMinimum = caption.fontSizeMin;
+                originalWrapping = caption.textWrappingMode;
+            }
+
+            public void Apply(Sprite panel, string label)
+            {
+                image.overrideSprite = panel;
+                image.type = panel != null ? Image.Type.Sliced : Image.Type.Simple;
+                caption.fontSizeMin = panel != null ? 18 : originalMinimum;
+                caption.textWrappingMode = panel != null ? TextWrappingModes.NoWrap : originalWrapping;
+                caption.text = panel != null ? label : originalLabel;
+            }
         }
     }
 }
